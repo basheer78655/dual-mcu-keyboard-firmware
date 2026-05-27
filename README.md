@@ -35,13 +35,12 @@ To make the codebase accessible to technical recruiters, developers, and hardwar
 │   ├── debounce.h/.c              # Local key debouncing filter
 │   ├── layer_manager.h/.c         # Map translation and momentary layer engine
 │   └── usb_hid.h/.c               # TinyUSB descriptors and HID reporting
-├── docs/                          # Hardware integration sheets
+├── docs/                          # Hardware integration sheets & web simulator
+│   ├── index.html                 # Glassmorphic simulator dashboard layout
+│   ├── style.css                  # UI visual styling (glows, matrix keycaps)
+│   ├── app.js                     # Simulation engine (physics, polling loop)
 │   ├── schematic.md               # Pinout maps and level translation schematics
 │   └── workflow.md                # Compilation toolchains and flashing steps
-└── dashboard/                     # Web-based visual simulator (HTML/CSS/JS)
-    ├── index.html                 # Glassmorphic responsive panel layout
-    ├── style.css                  # UI visual styling (glows, matrix keycaps)
-    └── app.js                     # Simulation engine (physics, polling loop, scope canvas)
 ```
 
 ---
@@ -85,6 +84,7 @@ make -j4
 
 We have included a browser-based simulator so you can test the keyboard matrix polling loop, debouncer, and layer switching without physical hardware:
 
-1.  Open the `/dashboard/index.html` file locally in your browser, or host it on **GitHub Pages** for free.
+1.  Open the `docs/index.html` file locally in your browser, or visit the live deployment hosted directly on **GitHub Pages**:
+    👉 **[Live Simulation Link](https://basheer78655.github.io/dual-mcu-keyboard-firmware/)**
 2.  Press and **hold** any keycap to watch the logic analyzer plot raw noisy bouncing (orange trace) vs. the integrator state (cyan trace) and clean debounced output (green trace).
 3.  Hold down the **LWR** or **RSE** keys to visually witness the layout map shift between characters, numbers, and navigation layouts in real time.
