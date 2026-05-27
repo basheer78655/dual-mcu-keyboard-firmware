@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dual-MCU Keyboard Firmware Simulator</title>
+    <!-- Modern Premium Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="grid-background"></div>
+    
+    <header class="app-header">
+        <div class="logo-area">
+            <span class="status-glow-green"></span>
+            <h1>Dual-MCU Embedded Keyboard Firmware Simulator</h1>
+        </div>
+        <div class="header-metadata">
+            <div class="badge">MCU A: ATmega328P (5V)</div>
+            <div class="badge">MCU B: RP2040 (3.3V)</div>
+            <div class="badge">Bus: I2C @ 400kHz</div>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        
+        <!-- Left Side Panel: Info & Settings -->
+        <section class="panel control-panel">
+            <h2>Firmware Parameters</h2>
+            <div class="control-group">
+                <label for="poll-rate">Polling Speed (Virtual Loop):</label>
+                <div class="range-container">
+                    <input type="range" id="poll-rate" min="1" max="1000" value="200">
+                    <span id="poll-rate-val">200 Hz</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <label for="bounce-noise">Mechanical Switch Bounce:</label>
+                <div class="range-container">
+                    <input type="range" id="bounce-noise" min="0" max="8" value="4">
+                    <span id="bounce-noise-val">Medium</span>
+                </div>
+            </div>
+            
+            <div class="divider"></div>
+            
+            <h2>Firmware Integrator State</h2>
+            <div class="integrator-states">
+                <div class="state-row">
+                    <span>Target Key:</span>
+                    <strong id="target-key-display">None</strong>
+                </div>
+                <div class="state-row">
+                    <span>Integrator Value:</span>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill" id="integrator-fill" style="width: 0%"></div>
+                    </div>
+                    <strong id="integrator-val">0 / 5</strong>
+                </div>
+                <div class="state-row">
+                    <span>Debounced Digital:</span>
+                    <span class="signal-flag flag-off" id="debounced-flag">OFF</span>
+                </div>
+            </div>
+            
+            <div class="divider"></div>
+
+            <h2>How to Test</h2>
+            <p class="instruction-text">
+                1. Click and <strong>Hold</strong> any keyboard switch to simulate a physical keypress.<br>
+                2. Watch the <strong>Signal Oscilloscope</strong> trace the raw bounce vs. debounced digital logic.<br>
+                3. Click and hold <strong>LWR</strong> or <strong>RSE</strong> keys to switch layers and type numbers/arrows.<br>
+                4. Watch raw I2C packets stream across the bus below.
+            </p>
+        </section>
+
+        <!-- Center Column: Keyboards and Scope -->
+        <div class="main-column">
+            
+            <!-- Dual Keyboard Visualizer -->
+            <div class="keyboard-row">
+                <!-- Left half (Arduino Pro Mini) -->
+                <div class="keyboard-half left-half">
+                    <div class="half-header">
+                        <h3>Left Half (Arduino Pro Mini Slave)</h3>
+                        <span class="mcu-chip-tag">ATmega328P</span>
+                    </div>
+                    <div class="key-grid" id="left-grid"></div>
+                </div>
+
+                <!-- Inter-MCU Bus Animation -->
+                <div class="bus-bridge">
+                    <div class="bus-line sda-line">
+                        <span class="line-label">SDA (5V / 3.3V)</span>
+                        <div class="signal-flow" id="sda-flow"></div>
+                    </div>
+                    <div class="shifter-block">LEVEL SHIFTER</div>
+                    <div class="bus-line scl-line">
+                        <span class="line-label">SCL (5V / 3.3V)</span>
+                        <div class="signal-flow" id="scl-flow"></div>
+                    </div>
+                </div>
+
+                <!-- Right half (RP2040 Pico) -->
+                <div class="keyboard-half right-half">
+                    <div class="half-header">
+                        <h3>Right Half (RP2040 Master + HID)</h3>
+                        <span class="mcu-chip-tag pico-tag">RP2040</span>
+                    </div>
+                    <div class="key-grid" id="right-grid"></div>
+                </div>
+            </div>
+
+            <!-- Oscilloscope and Signal Graph -->
+            <section class="panel scope-panel">
+                <div class="scope-header">
+                    <h2>Signal Integrity & Hardware Debouncing Logic Analyzer</h2>
+                    <div class="scope-legend">
+                        <span class="legend-item"><span class="legend-color color-raw"></span>Raw Switch Noise</span>
+                        <span class="legend-item"><span class="legend-color color-int"></span>Integrator Counter</span>
+                        <span class="legend-item"><span class="legend-color color-deb"></span>Firmware Output</span>
+                    </div>
+                </div>
+                <div class="canvas-container">
+                    <canvas id="scope-canvas"></canvas>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right Column: Console and Type Tester -->
+        <div class="right-column">
+            
+            <!-- Active Layer Visualizer -->
+            <section class="panel status-panel">
+                <h2>System State</h2>
+                <div class="state-grid">
+                    <div class="state-card" id="layer-base-card">
+                        <div class="card-title">BASE LAYER</div>
+                        <div class="card-status active" id="layer-base-status">ACTIVE</div>
+                    </div>
+                    <div class="state-card" id="layer-lower-card">
+                        <div class="card-title">LOWER LAYER</div>
+                        <div class="card-status" id="layer-lower-status">INACTIVE</div>
+                    </div>
+                    <div class="state-card" id="layer-raise-card">
+                        <div class="card-title">RAISE LAYER</div>
+                        <div class="card-status" id="layer-raise-status">INACTIVE</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- USB HID Output Type Tester -->
+            <section class="panel type-panel">
+                <h2>USB HID Output (Type Tester)</h2>
+                <textarea id="typing-tester" placeholder="Virtual HID output logs typing here..." readonly></textarea>
+                <div class="button-row">
+                    <button class="btn btn-secondary" id="clear-txt-btn">Clear Text</button>
+                    <button class="btn btn-primary" id="copy-txt-btn">Copy Text</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Bottom Section: Virtual Serial Log Console -->
+    <section class="console-panel-bottom">
+        <div class="console-header">
+            <h2><span class="terminal-icon">&gt;_</span> Firmware Virtual Debug UART Console (/dev/ttyACM0)</h2>
+            <div class="console-controls">
+                <button class="btn-console" id="pause-console-btn">Pause</button>
+                <button class="btn-console" id="clear-console-btn">Clear Logs</button>
+            </div>
+        </div>
+        <div class="console-body" id="console-logs"></div>
+    </section>
+
+    <!-- Embedded javascript simulator -->
+    <script src="app.js"></script>
+</body>
+</html>
